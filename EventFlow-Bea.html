@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventFlow Manager – APAD 2026</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+
+:root {
+  --ink: #1a1c2e;
+  --ink2: #4a4d6a;
+  --ink3: #8083a0;
+  --bg: #f0f1f7;
+  --white: #ffffff;
+  --card: #ffffff;
+  --accent: #4f46e5;
+  --accent2: #6366f1;
+  --accent-light: #eef2ff;
+  --green: #10b981;
+  --green-light: #d1fae5;
+  --red: #ef4444;
+  --red-light: #fee2e2;
+  --amber: #f59e0b;
+  --amber-light: #fef3c7;
+  --blue: #3b82f6;
+  --blue-light: #dbeafe;
+  --purple: #8b5cf6;
+  --purple-light: #ede9fe;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 12px rgba(79,70,229,.15);
+  --radius: 14px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* ─── LAYOUT ─── */
+.layout { display:flex; min-height:100vh; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: 240px;
+  min-width: 240px;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.sidebar-logo {
+  padding: 28px 20px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.sidebar-logo h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -.5px;
+}
+.sidebar-logo p { font-size:.75rem; color:var(--ink3); margin-top:4px; }
+
+.nav { flex:1; padding:12px 10px; }
+.nav-item {
+  display: flex; align-items:center; gap:10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: rgba(255,255,255,.6);
+  font-size: .82rem;
+  font-weight: 500;
+  transition: all .2s;
+  margin-bottom: 2px;
+  border: none; background:none; width:100%; text-align:left;
+}
+.nav-item:hover { background:rgba(255,255,255,.08); color:#fff; }
+.nav-item.active { background: var(--accent); color:#fff; }
+.nav-item .nav-icon { font-size:1.1rem; width:22px; text-align:center; }
+.nav-sep { height:1px; background:rgba(255,255,255,.1); margin:10px 14px; }
+.nav-label { font-size:.68rem; text-transform:uppercase; letter-spacing:.8px; color:var(--ink3); padding:6px 14px 4px; }
+
+.sidebar-footer { padding:16px; border-top:1px solid rgba(255,255,255,.1); }
+.sidebar-footer .btn-export, .sidebar-footer .btn-import {
+  display:block; width:100%; padding:8px 12px; border-radius:8px;
+  border:1px solid rgba(255,255,255,.2); background:transparent; color:rgba(255,255,255,.7);
+  font-size:.78rem; cursor:pointer; text-align:left; margin-bottom:6px;
+  font-family:inherit; transition:.2s;
+}
+.sidebar-footer .btn-export:hover, .sidebar-footer .btn-import:hover { background:rgba(255,255,255,.1); color:#fff; }
+
+/* ─── MAIN ─── */
+.main { flex:1; padding:28px; overflow-x:auto; }
+.page { display:none; }
+.page.active { display:block; }
+
+/* ─── HEADER ─── */
+.page-header { margin-bottom:22px; }
+.page-header h2 { font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:700; }
+.page-header p { color:var(--ink3); font-size:.85rem; margin-top:3px; }
+
+/* ─── CARDS ─── */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+  margin-bottom: 18px;
+}
+.card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.card-header h3 { font-size:1rem; font-weight:600; }
+.card-title-row { display:flex; align-items:center; gap:10px; }
+
+/* ─── STATS GRID ─── */
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:18px; }
+.stat {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius:12px; padding:16px; color:#fff;
+}
+.stat.green { background:linear-gradient(135deg,#059669,#10b981); }
+.stat.red { background:linear-gradient(135deg,#dc2626,#ef4444); }
+.stat.amber { background:linear-gradient(135deg,#d97706,#f59e0b); }
+.stat.purple { background:linear-gradient(135deg,#7c3aed,#8b5cf6); }
+.stat-label { font-size:.72rem; opacity:.85; text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+.stat-value { font-size:1.5rem; font-weight:700; }
+.stat-sub { font-size:.7rem; opacity:.7; margin-top:2px; }
+
+/* ─── SUPUESTO BLOCKS ─── */
+.supuesto-block {
+  border: 2px solid var(--accent-light);
+  border-radius: var(--radius);
+  overflow:hidden;
+  margin-bottom:18px;
+}
+.supuesto-header {
+  background: linear-gradient(135deg,var(--accent-light),#e0e7ff);
+  padding: 14px 20px;
+  display:flex; align-items:center; gap:12px;
+}
+.supuesto-header .sup-num {
+  background:var(--accent); color:#fff; border-radius:8px;
+  width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:.9rem;
+}
+.supuesto-header h4 { font-size:.95rem; font-weight:600; }
+.supuesto-header p { font-size:.78rem; color:var(--ink3); }
+.supuesto-body { padding:18px; }
+
+/* situación sub-bloque */
+.situacion-box {
+  border:1.5px solid #e5e7eb;
+  border-radius:12px;
+  margin-bottom:16px;
+  overflow:hidden;
+}
+.situacion-title-bar {
+  background:#f9fafb; padding:10px 16px;
+  font-size:.82rem; font-weight:600; color:var(--ink2);
+  display:flex; align-items:center; gap:8px; border-bottom:1px solid #eee;
+}
+.situacion-title-bar .sit-badge {
+  background:var(--amber); color:#fff; border-radius:5px;
+  padding:2px 8px; font-size:.7rem; font-weight:600;
+}
+.situacion-content { padding:16px; }
+.situacion-contexto {
+  background:var(--amber-light); border-radius:8px; padding:10px 14px;
+  font-size:.82rem; color:#92400e; margin-bottom:14px;
+  border-left:3px solid var(--amber);
+}
+
+/* ─── OPCIONES ─── */
+.opciones-grid { display:grid; gap:10px; }
+.opciones-grid.tres { grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+
+.opcion-card {
+  border:2px solid #e5e7eb;
+  border-radius:10px; padding:14px;
+  cursor:pointer; transition:all .2s;
+  position:relative;
+}
+.opcion-card:hover { border-color:var(--accent); box-shadow:var(--shadow-md); }
+.opcion-card.selected { border-color:var(--accent); background:var(--accent-light); }
+.opcion-card.selected::after {
+  content:'✓'; position:absolute; top:8px; right:10px;
+  color:var(--accent); font-weight:700; font-size:.9rem;
+}
+.opcion-card.disabled { opacity:.45; pointer-events:none; }
+
+.opcion-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+.opcion-label { font-weight:600; font-size:.84rem; }
+.opcion-badge {
+  font-size:.75rem; font-weight:700; padding:3px 9px; border-radius:5px;
+}
+.badge-cost-neg { background:var(--red-light); color:var(--red); }
+.badge-cost-pos { background:var(--green-light); color:var(--green); }
+.badge-cost-zero { background:#f3f4f6; color:var(--ink3); }
+.badge-risk { background:var(--purple-light); color:var(--purple); }
+.badge-qualitative { background:var(--blue-light); color:var(--blue); }
+
+.opcion-detail { font-size:.78rem; color:var(--ink3); margin-top:3px; }
+.opcion-risk-box {
+  background:var(--purple-light); border-radius:7px;
+  padding:7px 10px; margin-top:8px; font-size:.76rem;
+}
+.opcion-risk-box strong { color:var(--purple); }
+
+/* ─── FORM FIELDS ─── */
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.form-group { margin-top:12px; }
+.form-group label { display:block; font-size:.78rem; font-weight:600; color:var(--ink2); margin-bottom:5px; }
+.form-group input, .form-group select, .form-group textarea {
+  width:100%; padding:9px 12px; border:1.5px solid #e0e2eb;
+  border-radius:8px; font-family:inherit; font-size:.85rem; color:var(--ink);
+  background:#fff; transition:.2s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-light);
+}
+.form-group textarea { min-height:72px; resize:vertical; }
+
+/* ─── BUTTONS ─── */
+.btn {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:9px 18px; border-radius:8px; border:none;
+  font-family:inherit; font-size:.82rem; font-weight:600;
+  cursor:pointer; transition:.2s;
+}
+.btn:hover { transform:translateY(-1px); filter:brightness(1.05); }
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-success { background:var(--green); color:#fff; }
+.btn-secondary { background:#f3f4f6; color:var(--ink2); border:1.5px solid #e0e2eb; }
+.btn-danger { background:var(--red); color:#fff; }
+.btn-sm { padding:6px 12px; font-size:.75rem; }
+
+/* ─── COMPARACION TABLE ─── */
+.comp-table {
+  width:100%; border-collapse:collapse; margin-top:10px; font-size:.82rem;
+}
+.comp-table th {
+  background:var(--accent-light); color:var(--accent); font-weight:600;
+  padding:8px 12px; text-align:left; border-radius:0;
+  border-bottom:2px solid var(--accent);
+}
+.comp-table th:first-child { border-radius:8px 0 0 0; }
+.comp-table th:last-child { border-radius:0 8px 0 0; }
+.comp-table td { padding:8px 12px; border-bottom:1px solid #f0f1f7; }
+.comp-table tr:last-child td { border-bottom:none; }
+.comp-table tr.highlight { background:var(--accent-light); }
+.comp-table .total-row td { font-weight:700; background:#f9fafb; }
+.comp-table .risk-cell { color:var(--purple); font-weight:600; }
+
+/* ─── BEFORE/AFTER ─── */
+.before-after { display:grid; grid-template-columns:1fr auto 1fr; gap:14px; align-items:center; }
+.ba-box { background:#f9fafb; border-radius:10px; padding:14px; }
+.ba-box.after { background:var(--accent-light); }
+.ba-box h5 { font-size:.72rem; text-transform:uppercase; letter-spacing:.6px; color:var(--ink3); margin-bottom:8px; }
+.ba-arrow { font-size:1.4rem; color:var(--accent); font-weight:700; }
+.ba-row { display:flex; justify-content:space-between; font-size:.82rem; padding:3px 0; }
+
+/* ─── HISTORIAL / LOG ─── */
+.historial-item {
+  display:flex; gap:14px;
+  padding:12px 0; border-bottom:1px solid #f0f1f7;
+}
+.historial-item:last-child { border-bottom:none; }
+.hist-icon {
+  width:32px; height:32px; border-radius:50%;
+  background:var(--accent-light); color:var(--accent);
+  display:flex; align-items:center; justify-content:center;
+  font-size:.85rem; flex-shrink:0;
+}
+.hist-body { flex:1; }
+.hist-title { font-size:.82rem; font-weight:600; }
+.hist-meta { font-size:.72rem; color:var(--ink3); margin-top:2px; }
+.hist-justif { font-size:.78rem; color:var(--ink2); margin-top:5px; background:#f9fafb; padding:7px 10px; border-radius:7px; }
+
+/* ─── QUALITATIVE TAG ─── */
+.qual-tag {
+  display:inline-block; background:var(--blue-light); color:var(--blue);
+  padding:3px 10px; border-radius:5px; font-size:.73rem; font-weight:600; margin-top:4px;
+}
+
+/* ─── ALERTS ─── */
+.alert { padding:10px 14px; border-radius:8px; font-size:.8rem; margin-bottom:12px; border-left:3px solid; }
+.alert-info { background:var(--blue-light); border-color:var(--blue); color:#1e40af; }
+.alert-warning { background:var(--amber-light); border-color:var(--amber); color:#92400e; }
+.alert-success { background:var(--green-light); border-color:var(--green); color:#065f46; }
+.alert-danger { background:var(--red-light); border-color:var(--red); color:#991b1b; }
+
+/* ─── RESULTADO FINAL ─── */
+.resultado-hero {
+  background: linear-gradient(135deg,var(--green),#059669);
+  color:#fff; border-radius:var(--radius); padding:30px; text-align:center; margin-bottom:18px;
+}
+.resultado-hero.deficit { background:linear-gradient(135deg,var(--red),#dc2626); }
+.resultado-hero h3 { font-size:.85rem; opacity:.8; text-transform:uppercase; letter-spacing:.8px; }
+.resultado-hero .res-num { font-size:2.8rem; font-weight:700; margin:6px 0; }
+.resultado-hero .res-label { font-size:.95rem; opacity:.85; }
+
+/* ─── HIDDEN ─── */
+.hide { display:none !important; }
+
+/* ─── TOAST ─── */
+.toast {
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(120px);
+  background:var(--ink); color:#fff; padding:12px 24px; border-radius:10px;
+  font-size:.82rem; font-weight:500; z-index:999; transition:.35s;
+  box-shadow:0 4px 20px rgba(0,0,0,.25);
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+.toast.success { background:var(--green); }
+.toast.error { background:var(--red); }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:700px){
+  .layout { flex-direction:column; }
+  .sidebar { width:100%; height:auto; position:relative; flex-direction:row; flex-wrap:wrap; }
+  .sidebar-logo { padding:16px; }
+  .nav { display:flex; flex-wrap:wrap; gap:4px; padding:8px; }
+  .nav-item { padding:8px 10px; }
+  .nav-sep, .nav-label { display:none; }
+  .sidebar-footer { display:flex; gap:6px; padding:8px; }
+  .sidebar-footer .btn-export, .sidebar-footer .btn-import { margin-bottom:0; flex:1; }
+  .main { padding:16px; }
+  .opciones-grid.tres { grid-template-columns:1fr; }
+  .before-after { grid-template-columns:1fr; }
+  .ba-arrow { text-align:center; }
+}
+
+/* ─── PRINT ─── */
+@media print {
+  .sidebar { display:none; }
+  .main { padding:0; }
+  .card { box-shadow:none; border:1px solid #ddd; }
+  .page.active { display:block; }
+}
+
+/* ─── EVENTO PAGE inputs ─── */
+.evento-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; }
+.evento-field { background:#f9fafb; border-radius:10px; padding:14px; }
+.evento-field label { font-size:.72rem; font-weight:600; color:var(--ink3); text-transform:uppercase; letter-spacing:.5px; }
+.evento-field input { border:none; background:transparent; font-size:1.1rem; font-weight:600; color:var(--ink); padding:4px 0; width:100%; }
+.evento-field input:focus { outline:none; border-bottom:2px solid var(--accent); }
+
+/* ─── DEPENDENCY ARROW ─── */
+.dep-arrow {
+  text-align:center; color:var(--accent); font-size:1.3rem; padding:4px 0;
+  font-weight:600;
+}
+
+/* ─── ROI BOX ─── */
+.roi-box {
+  background:linear-gradient(135deg,#f0fdf4,#dcfce7);
+  border:1.5px solid #86efac; border-radius:9px;
+  padding:10px 14px; margin-top:10px; font-size:.79rem;
+}
+.roi-box .roi-label { color:#166534; font-weight:600; }
+
+/* scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#d1d5db; border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+<!-- ─── SIDEBAR ─── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>⚡ EventFlow</h1>
+    <p>Manager – APAD 2026</p>
+  </div>
+  <div class="nav">
+    <div class="nav-label">Principal</div>
+    <button class="nav-item active" onclick="goTo('dashboard')"><span class="nav-icon">📊</span> Dashboard</button>
+    <button class="nav-item" onclick="goTo('evento')"><span class="nav-icon">📋</span> Datos del Evento</button>
+
+    <div class="nav-sep"></div>
+    <div class="nav-label">Supuestos</div>
+    <button class="nav-item" onclick="goTo('sup11')"><span class="nav-icon">🔧</span> Sup.11 – Negociación</button>
+    <button class="nav-item" onclick="goTo('sup12')"><span class="nav-icon">📝</span> Sup.12 – Contratación</button>
+    <button class="nav-item" onclick="goTo('sup13')"><span class="nav-icon">🎭</span> Sup.13 – Protocolo</button>
+    <button class="nav-item" onclick="goTo('sup14')"><span class="nav-icon">⚡</span> Sup.14 – Operativa</button>
+    <button class="nav-item" onclick="goTo('sup15')"><span class="nav-icon">🏅</span> Sup.15 – Recepción</button>
+    <button class="nav-item" onclick="goTo('sup16')"><span class="nav-icon">⚠️</span> Sup.16 – Supervisión</button>
+
+    <div class="nav-sep"></div>
+    <button class="nav-item" onclick="goTo('resultado')"><span class="nav-icon">📈</span> Resultado Final</button>
+  </div>
+  <div class="sidebar-footer">
+    <button class="btn-export" onclick="exportJSON()">📤 Exportar JSON</button>
+    <button class="btn-export" onclick="exportCSV()">📊 Exportar CSV</button>
+    <button class="btn-import" onclick="document.getElementById('importFile').click()">📥 Importar JSON</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+  </div>
+</nav>
+
+<!-- ─── MAIN CONTENT ─── -->
+<main class="main">
+
+<!-- ═══════ DASHBOARD ═══════ -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <h2>📊 Dashboard</h2>
+    <p>Vista en tiempo real del estado económico del evento</p>
+  </div>
+  <div class="stats" id="dashStats"></div>
+  <div class="card">
+    <div class="card-header"><h3>📋 Resumen de Decisiones</h3></div>
+    <div id="dashResumen"></div>
+  </div>
+</div>
+
+<!-- ═══════ EVENTO ═══════ -->
+<div class="page" id="page-evento">
+  <div class="page-header">
+    <h2>📋 Datos del Evento</h2>
+    <p>Edita los datos base del evento. Los cálculos se actualizan automáticamente.</p>
+  </div>
+  <div class="card">
+    <div class="evento-grid">
+      <div class="evento-field">
+        <label>Nombre del evento</label>
+        <input type="text" id="evt-nombre" value="Presentación APAD 2026" oninput="saveEvento()">
+      </div>
+      <div class="evento-field">
+        <label>Lugar</label>
+        <input type="text" id="evt-lugar" value="Madrid – Centro de Convenciones" oninput="saveEvento()">
+      </div>
+      <div class="evento-field">
+        <label>Fecha</label>
+        <input type="text" id="evt-fecha" value="Marzo 2026" oninput="saveEvento()">
+      </div>
+      <div class="evento-field">
+        <label>Asistentes previstos</label>
+        <input type="number" id="evt-asistentes" value="420" oninput="saveEvento()">
+      </div>
+      <div class="evento-field">
+        <label>Coste planificado (€)</label>
+        <input type="number" id="evt-coste" value="8000" oninput="saveEvento()">
+      </div>
+      <div class="evento-field">
+        <label>Ingresos planificados (€)</label>
+        <input type="number" id="evt-ingresos" value="17120" oninput="saveEvento()">
+      </div>
+      <div class="evento-field">
+        <label>Precio entrada socio (€)</label>
+        <input type="number" id="evt-precio-socio" value="60" oninput="saveEvento()">
+      </div>
+      <div class="evento-field">
+        <label>Responsable general</label>
+        <input type="text" id="evt-responsable" value="" oninput="saveEvento()">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ SUPUESTO 11 ═══════ -->
+<div class="page" id="page-sup11">
+  <div class="page-header">
+    <h2>🔧 Supuesto 11 – Negociación con Proveedor Principal</h2>
+    <p>Decisión sobre el proveedor técnico crítico. Incluye cálculo de riesgo económico esperado.</p>
+  </div>
+  <div class="supuesto-block">
+    <div class="supuesto-header">
+      <div class="sup-num">11</div>
+      <div><h4>Negociación con el Proveedor Técnico</h4><p>Coste inicial propuesto: 4.000€ · Presupuesto máximo: 3.800€</p></div>
+    </div>
+    <div class="supuesto-body">
+      <div class="situacion-contexto">
+        El proveedor técnico principal propone un coste de <strong>4.000€</strong>, superando el presupuesto máximo asumible de 3.800€. Existe un proveedor alternativo con menor experiencia pero precio más bajo. Un fallo técnico tendría impacto negativo elevado en la imagen del evento.
+      </div>
+
+      <!-- Tabla comparativa automática -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header"><h3>📊 Tabla Comparativa de Opciones</h3></div>
+        <table class="comp-table" id="sup11-comp-table"></table>
+      </div>
+
+      <div class="opciones-grid tres" id="sup11-opciones"></div>
+
+      <div class="form-row" id="sup11-form">
+        <div class="form-group">
+          <label>Responsable de la decisión</label>
+          <input type="text" id="sup11-responsable" placeholder="Nombre del responsable">
+        </div>
+        <div class="form-group">
+          <label>Coste final registrado (€)</label>
+          <input type="number" id="sup11-coste" placeholder="ej. 3765">
+        </div>
+      </div>
+      <div class="form-group" id="sup11-justif-group">
+        <label>Justificación de la decisión *</label>
+        <textarea id="sup11-justif" placeholder="Justifica tu decisión en relación con los objetivos del evento y el balance coste/riesgo..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="guardarSup11()">💾 Guardar decisión</button>
+      <div id="sup11-saved" class="alert alert-success hide" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ SUPUESTO 12 ═══════ -->
+<div class="page" id="page-sup12">
+  <div class="page-header">
+    <h2>📝 Supuesto 12 – Modalidad de Contratación</h2>
+    <p>Se desarrolla tras el Supuesto 11. El coste base asume la opción B (negociación: 3.720€).</p>
+  </div>
+  <div class="alert alert-info" id="sup12-dep">
+    📌 <strong>Dependencia:</strong> Este supuesto se desarrolla tras decidir en el Supuesto 11. El coste base del servicio es <strong id="sup12-base-coste">3.720€</strong> (opción B negociada).
+  </div>
+  <div class="supuesto-block">
+    <div class="supuesto-header">
+      <div class="sup-num">12</div>
+      <div><h4>Modalidad de Contratación del Servicio Técnico</h4><p>Nivel de protección contractual vs coste</p></div>
+    </div>
+    <div class="supuesto-body">
+      <div class="situacion-contexto">
+        El proveedor ofrece distintas modalidades de contrato. El servicio es crítico: un incumplimiento afecta directamente la imagen y el resultado económico. Se debe elegir el nivel de protección más coherente con el perfil del evento.
+      </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header"><h3>📊 Tabla Comparativa – Coste Esperado Total</h3></div>
+        <table class="comp-table" id="sup12-comp-table"></table>
+      </div>
+
+      <div class="opciones-grid tres" id="sup12-opciones"></div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Responsable de la decisión</label>
+          <input type="text" id="sup12-responsable" placeholder="Nombre del responsable">
+        </div>
+        <div class="form-group">
+          <label>Coste adicional registrado (€)</label>
+          <input type="number" id="sup12-coste" placeholder="ej. 120">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Justificación profesional *</label>
+        <textarea id="sup12-justif" placeholder="Compara la seguridad de cada opción frente a su impacto económico. Justifica la elección según el perfil del evento..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="guardarSup12()">💾 Guardar decisión</button>
+      <div id="sup12-saved" class="alert alert-success hide" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ SUPUESTO 13 ═══════ -->
+<div class="page" id="page-sup13">
+  <div class="page-header">
+    <h2>🎭 Supuesto 13 – Protocolo y Jerarquía</h2>
+    <p>Situaciones 1 y 2: impacto cualitativo. Situación 3: impacto económico.</p>
+  </div>
+  <div class="supuesto-block">
+    <div class="supuesto-header">
+      <div class="sup-num">13</div>
+      <div><h4>Decisiones de Protocolo y Jerarquía</h4><p>Gestión de imagen, relaciones y orden del evento</p></div>
+    </div>
+    <div class="supuesto-body" id="sup13-body"></div>
+  </div>
+</div>
+
+<!-- ═══════ SUPUESTO 14 ═══════ -->
+<div class="page" id="page-sup14">
+  <div class="page-header">
+    <h2>⚡ Supuesto 14 – Operativa del Evento</h2>
+    <p>Tres situaciones económicas. La situación 2 incluye evaluación de riesgo.</p>
+  </div>
+  <div class="supuesto-block">
+    <div class="supuesto-header">
+      <div class="sup-num">14</div>
+      <div><h4>Operativa del Evento</h4><p>Control de accesos · Contingencias · Seguridad</p></div>
+    </div>
+    <div class="supuesto-body" id="sup14-body"></div>
+  </div>
+</div>
+
+<!-- ═══════ SUPUESTO 15 ═══════ -->
+<div class="page" id="page-sup15">
+  <div class="page-header">
+    <h2>🏅 Supuesto 15 – Recepción e Imagen Corporativa</h2>
+    <p>Situación 2 (acreditaciones): coste variable por asistente.</p>
+  </div>
+  <div class="supuesto-block">
+    <div class="supuesto-header">
+      <div class="sup-num">15</div>
+      <div><h4>Recepción e Imagen Corporativa</h4><p>Modelo de recepción · Acreditaciones · Atención VIP</p></div>
+    </div>
+    <div class="supuesto-body" id="sup15-body"></div>
+  </div>
+</div>
+
+<!-- ═══════ SUPUESTO 16 ═══════ -->
+<div class="page" id="page-sup16">
+  <div class="page-header">
+    <h2>⚠️ Supuesto 16 – Supervisión y Control Durante el Evento</h2>
+    <p>Incidencias en tiempo real. Todas afectan al resultado provisional.</p>
+  </div>
+  <div class="supuesto-block">
+    <div class="supuesto-header">
+      <div class="sup-num">16</div>
+      <div><h4>Supervisión y Control Durante el Evento</h4><p>Decisiones inmediatas ante incidencias</p></div>
+    </div>
+    <div class="supuesto-body" id="sup16-body"></div>
+  </div>
+</div>
+
+<!-- ═══════ RESULTADO FINAL ═══════ -->
+<div class="page" id="page-resultado">
+  <div class="page-header">
+    <h2>📈 Resultado Final del Evento</h2>
+    <p>Análisis completo de todas las decisiones tomadas</p>
+  </div>
+  <div id="resultado-content"></div>
+</div>
+
+</main>
+</div><!-- /layout -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// DATOS CENTRALES
+// ═══════════════════════════════════════════════════════════════════
+let DATA = {
+  evento: {
+    nombre: 'Presentación APAD 2026',
+    lugar: 'Madrid – Centro de Convenciones',
+    fecha: 'Marzo 2026',
+    asistentes: 420,
+    costePlanificado: 8000,
+    ingresos: 17120,
+    precioSocio: 60,
+    responsableGeneral: ''
+  },
+  decisiones: {}
+  // decisiones[key] = { opcion, responsable, coste, justificacion, impactoCualitativo, fecha }
+};
+
+const STORAGE_KEY = 'eventflow-apad-2026';
+
+// ─── SUPUESTOS DEFINICIÓN DE DATOS ───
+const SUP11_OPCIONES = [
+  { id:'A', titulo:'Aceptación directa', coste:4000, riesgoProb:0, riesgoImpacto:0, detalles:['Sin tiempo de negociación','Riesgo técnico: bajo'], notas:'Excede presupuesto máximo en 200€' },
+  { id:'B', titulo:'Negociación estructurada', coste:3765, riesgoProb:0, riesgoImpacto:0, detalles:['Gestión: 3h × 15€ = 45€','Reducción 7% → 3.720€ + 45€ gestión','Riesgo técnico: bajo'], notas:'Mejor resultado económico: +35€ respecto al máximo' },
+  { id:'C', titulo:'Cambio a proveedor alternativo', coste:3400, riesgoProb:20, riesgoImpacto:500, detalles:['Coste base: 3.400€','Riesgo técnico: medio','Prob. incidencia: 20%','Impacto si falla: −500€'], notas:'Riesgo esperado = 20% × 500 = 100€ → Coste ajustado: 3.500€' }
+];
+
+const SUP12_OPCIONES = [
+  { id:'A', titulo:'Contrato básico', costeAdicional:0, riesgoProb:25, riesgoImpacto:600, detalles:['Sin penalización por incumplimiento','Prob. incumplimiento: 25%','Impacto si ocurre: −600€'] },
+  { id:'B', titulo:'Contrato con penalización', costeAdicional:120, riesgoProb:10, riesgoImpacto:250, detalles:['Revisión legal: +120€','Penalización económica por incumplimiento','Prob. incumplimiento: 10%','Impacto reducido: ~250€'] },
+  { id:'C', titulo:'Penalización + proveedor de respaldo', costeAdicional:300, riesgoProb:3, riesgoImpacto:75, detalles:['Penalización + respaldo: +300€','Prob. incumplimiento: 3%','Impacto residual: ~75€'] }
+];
+
+const SUP13_SITS = [
+  {
+    num:1, titulo:'Orden de intervención', tipo:'cualitativo',
+    contexto:'El inicio del evento requiere definir quién abre la sesión. La elección afecta la percepción institucional, corporativa o profesional del evento.',
+    opciones:[
+      { id:'A', titulo:'Apertura institucional', coste:0, detalles:['Abre: representante institucional','Efecto: refuerza relaciones institucionales','Riesgo: menor protagonismo del evento'], cualitativo:'Refuerzo de relaciones institucionales' },
+      { id:'B', titulo:'Apertura corporativa', coste:0, detalles:['Abre: dirección de la organización','Efecto: refuerza identidad corporativa','Riesgo: posible malestar institucional'], cualitativo:'Refuerzo de identidad corporativa' },
+      { id:'C', titulo:'Apertura técnica', coste:0, detalles:['Abre: ponente principal','Efecto: enfoque profesional y técnico','Riesgo: invisibiliza apoyos clave'], cualitativo:'Enfoque profesional del evento' }
+    ]
+  },
+  {
+    num:2, titulo:'Ubicación en mesa presidencial', tipo:'cualitativo',
+    contexto:'Se debe definir la distribución en la mesa presidencial considerando los distintos grupos de interés presentes en el evento.',
+    opciones:[
+      { id:'A', titulo:'Mesa institucional', coste:0, detalles:['Prioridad a cargos institucionales','Efecto: imagen formal','Riesgo: patrocinador relegado'], cualitativo:'Imagen formal e institucional' },
+      { id:'B', titulo:'Mesa equilibrada', coste:0, detalles:['Dirección + patrocinador + institución','Efecto: equilibrio de intereses','Riesgo: mayor complejidad protocolaria'], cualitativo:'Equilibrio entre todos los intereses' },
+      { id:'C', titulo:'Mesa corporativa', coste:0, detalles:['Dirección + ponente + patrocinador','Efecto: refuerzo del proyecto','Riesgo: menor peso institucional'], cualitativo:'Refuerzo del proyecto corporativo' }
+    ]
+  },
+  {
+    num:3, titulo:'Nivel de atención a invitados clave', tipo:'economico',
+    contexto:'Se debe decidir el nivel de atención personalizada para los invitados clave del evento, balanceando imagen profesional con coste.',
+    opciones:[
+      { id:'A', titulo:'Atención estándar', coste:0, detalles:['Sin personal específico dedicado','Riesgo: atención impersonal'], cualitativo:'Atención básica uniforme' },
+      { id:'B', titulo:'Atención personalizada', coste:150, detalles:['1 auxiliar de protocolo dedicado','Efecto: mejora percepción y relaciones'], cualitativo:'Mejora de percepción profesional' },
+      { id:'C', titulo:'Atención premium', coste:300, detalles:['Responsable de protocolo exclusivo','Efecto: impacto positivo en imagen y relaciones futuras'], cualitativo:'Imagen profesional máxima' }
+    ]
+  }
+];
+
+const SUP14_SITS = [
+  {
+    num:1, titulo:'Control de accesos y aforo', tipo:'economico', conRiesgo:false,
+    contexto:'Se debe decidir el nivel de control de accesos para 420 asistentes, balanceando fluidez, imagen y coste.',
+    opciones:[
+      { id:'A', titulo:'Control básico', coste:0, detalles:['Personal existente','Riesgo: saturación de accesos'] },
+      { id:'B', titulo:'Refuerzo puntual', coste:120, detalles:['1 auxiliar adicional','Efecto: reduce tiempos de espera'] },
+      { id:'C', titulo:'Control profesional', coste:300, detalles:['Empresa especializada','Efecto: minimiza riesgos y mejora imagen'] }
+    ]
+  },
+  {
+    num:2, titulo:'Gestión de contingencias técnicas', tipo:'economico', conRiesgo:true,
+    contexto:'Se debe decidir el nivel de respaldo técnico ante posibles fallos durante el evento. La situación requiere evaluar impacto económico y riesgo asumido.',
+    opciones:[
+      { id:'A', titulo:'Sin respaldo', coste:0, riesgoProb:35, riesgoImpacto:400, detalles:['Sin plan de respaldo','Riesgo: elevado ante fallos técnicos','Prob. incidencia: 35%', 'Impacto si falla: −400€'] },
+      { id:'B', titulo:'Respaldo parcial', coste:200, riesgoProb:15, riesgoImpacto:200, detalles:['Equipo de respaldo parcial','Efecto: reduce impacto significativamente','Prob. incidencia: 15%','Impacto si falla: −200€'] },
+      { id:'C', titulo:'Respaldo completo', coste:400, riesgoProb:3, riesgoImpacto:50, detalles:['Respaldo completo profesional','Efecto: máxima seguridad operativa','Prob. incidencia: 3%','Impacto si falla: −50€'] }
+    ]
+  },
+  {
+    num:3, titulo:'Medidas de seguridad', tipo:'economico', conRiesgo:false,
+    contexto:'Se debe decidir el nivel de seguridad del evento, asegurando coherencia con el tipo de evento y las normativas aplicables.',
+    opciones:[
+      { id:'A', titulo:'Cumplimiento mínimo', coste:0, detalles:['Cumple normativa básica','Nivel estándar de protección'] },
+      { id:'B', titulo:'Seguridad reforzada', coste:250, detalles:['Mejora de control y prevención','Personal de seguridad adicional'] },
+      { id:'C', titulo:'Seguridad integral', coste:500, detalles:['Máxima protección y control','Empresa de seguridad profesional'] }
+    ]
+  }
+];
+
+const SUP15_SITS = [
+  {
+    num:1, titulo:'Modelo de recepción', tipo:'economico', conRiesgo:false,
+    contexto:'La recepción es el primer punto de contacto con los asistentes y marca la primera impresión del evento.',
+    opciones:[
+      { id:'A', titulo:'Recepción básica', coste:0, detalles:['Mesa única, personal mínimo','Riesgo: colas y atención limitada'] },
+      { id:'B', titulo:'Recepción organizada', coste:180, detalles:['Dos puntos de acceso, personal diferenciado','Efecto: mejora fluidez y atención'] },
+      { id:'C', titulo:'Recepción profesionalizada', coste:350, detalles:['Mostradores diferenciados, personal formado en protocolo','Efecto: alta percepción de calidad'] }
+    ]
+  },
+  {
+    num:2, titulo:'Acreditaciones', tipo:'variable', conRiesgo:false,
+    contexto:'El coste de acreditaciones es VARIABLE: se calcula como precio por asistente × número de asistentes reales. Con 420 asistentes los costes cambian significativamente según la opción.',
+    opciones:[
+      { id:'A', titulo:'Acreditación simple', precioAsistente:0.50, detalles:['Papel estándar','Coste base mínimo'] },
+      { id:'B', titulo:'Acreditación corporativa', precioAsistente:1.20, detalles:['Diseño corporativo','Efecto: mejora imagen profesional'] },
+      { id:'C', titulo:'Acreditación premium', precioAsistente:2.50, detalles:['Diseño + cordón personalizado','Efecto: refuerza percepción profesional'] }
+    ]
+  },
+  {
+    num:3, titulo:'Atención a invitados clave', tipo:'economico', conRiesgo:false,
+    contexto:'Nivel de atención diferenciada para perfiles VIP del evento.',
+    opciones:[
+      { id:'A', titulo:'Sin atención diferenciada', coste:0, detalles:['Trato estándar para todos','Riesgo: trato impersonal con VIPs'] },
+      { id:'B', titulo:'Atención personalizada', coste:150, detalles:['1 auxiliar de apoyo dedicado','Efecto: mejora relaciones futuras'] },
+      { id:'C', titulo:'Atención protocolaria completa', coste:300, detalles:['Responsable exclusivo de protocolo','Efecto: máxima atención y relaciones'] }
+    ]
+  }
+];
+
+const SUP16_SITS = [
+  {
+    num:1, titulo:'Retraso en el programa', tipo:'especial-conversion',
+    contexto:'Una ponencia se retrasa 20 minutos por problemas técnicos. Se debe decidir si se mantiene el programa completo (alargando el evento) o se recorta la intervención final.',
+    opciones:[
+      { id:'A', titulo:'Mantener programa completo', coste:120, detalles:['Se alarga el evento','Coste adicional: +120€ (personal)','Sin impacto en conversión de socios'] },
+      { id:'B', titulo:'Recortar intervención final', coste:0, detalles:['Sin coste adicional','Riesgo: −1% en conversión de socios','Impacto indirecto: menos nuevos socios'] }
+    ]
+  },
+  {
+    num:2, titulo:'Incidencia con catering', tipo:'economico-ahorro',
+    contexto:'El proveedor de catering comunica falta de stock para el último bloque de alimentación.',
+    opciones:[
+      { id:'A', titulo:'Aceptar reducción', coste:-200, detalles:['Ahorro por reducción: −200€','Impacto negativo en experiencia del asistente'] },
+      { id:'B', titulo:'Servicio alternativo urgente', coste:180, detalles:['Coste adicional: +180€','Mantiene calidad prevista del servicio'] }
+    ]
+  },
+  {
+    num:3, titulo:'Oportunidad de mejora – Redes sociales', tipo:'roi',
+    contexto:'Se detecta alta participación en redes sociales durante el evento. Se puede aprovechar esta oportunidad para captar nuevos socios.',
+    opciones:[
+      { id:'A', titulo:'No actuar', coste:0, detalles:['Sin inversión adicional','Se pierde la oportunidad de captar socios'] },
+      { id:'B', titulo:'Refuerzo de comunicación', coste:150, detalles:['Coste: +150€','Impacto esperado: +1 socio adicional (60€)','ROI inmediato: −90€ (150 coste − 60 ingreso)','Valor recurrente: el socio genera ingresos futuros'] }
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// PERSISTENCIA (window.storage)
+// ═══════════════════════════════════════════════════════════════════
+async function saveData() {
+  try { await window.storage.set(STORAGE_KEY, JSON.stringify(DATA)); }
+  catch(e) { /* fallback silente */ }
+}
+async function loadData() {
+  try {
+    const r = await window.storage.get(STORAGE_KEY);
+    if (r && r.value) DATA = JSON.parse(r.value);
+  } catch(e) { /* primera vez, datos por defecto */ }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// NAVEGACIÓN
+// ═══════════════════════════════════════════════════════════════════
+function goTo(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  // mark nav
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes(id)) n.classList.add('active');
+  });
+  renderPage(id);
+}
+
+function renderPage(id) {
+  if (id==='dashboard') renderDashboard();
+  if (id==='sup11') renderSup11();
+  if (id==='sup12') renderSup12();
+  if (id==='sup13') renderSup13();
+  if (id==='sup14') renderSup14();
+  if (id==='sup15') renderSup15();
+  if (id==='sup16') renderSup16();
+  if (id==='resultado') renderResultado();
+  if (id==='evento') renderEvento();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════════
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// EVENTO
+// ═══════════════════════════════════════════════════════════════════
+function renderEvento() {
+  const e = DATA.evento;
+  document.getElementById('evt-nombre').value = e.nombre || 'Presentación APAD 2026';
+  document.getElementById('evt-lugar').value = e.lugar || 'Madrid – Centro de Convenciones';
+  document.getElementById('evt-fecha').value = e.fecha || 'Marzo 2026';
+  document.getElementById('evt-asistentes').value = e.asistentes || 420;
+  document.getElementById('evt-coste').value = e.costePlanificado || 8000;
+  document.getElementById('evt-ingresos').value = e.ingresos || 17120;
+  document.getElementById('evt-precio-socio').value = e.precioSocio || 60;
+  document.getElementById('evt-responsable').value = e.responsableGeneral || '';
+}
+function saveEvento() {
+  DATA.evento.nombre = document.getElementById('evt-nombre').value;
+  DATA.evento.lugar = document.getElementById('evt-lugar').value;
+  DATA.evento.fecha = document.getElementById('evt-fecha').value;
+  DATA.evento.asistentes = parseInt(document.getElementById('evt-asistentes').value) || 420;
+  DATA.evento.costePlanificado = parseInt(document.getElementById('evt-coste').value) || 8000;
+  DATA.evento.ingresos = parseInt(document.getElementById('evt-ingresos').value) || 17120;
+  DATA.evento.precioSocio = parseInt(document.getElementById('evt-precio-socio').value) || 60;
+  DATA.evento.responsableGeneral = document.getElementById('evt-responsable').value;
+  saveData();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CÁLCULOS GLOBALES
+// ═══════════════════════════════════════════════════════════════════
+function calcDesviacionCostes() {
+  // Suma de todos los costes adicionales de supuestos
+  let total = 0;
+  const keys = Object.keys(DATA.decisiones);
+  keys.forEach(k => {
+    const d = DATA.decisiones[k];
+    if (d && d.impactoCostes !== undefined) total += d.impactoCostes;
+  });
+  return total;
+}
+function calcDesviacionIngresos() {
+  let total = 0;
+  const keys = Object.keys(DATA.decisiones);
+  keys.forEach(k => {
+    const d = DATA.decisiones[k];
+    if (d && d.impactoIngresos !== undefined) total += d.impactoIngresos;
+  });
+  return total;
+}
+function getCosteReal() { return DATA.evento.costePlanificado + calcDesviacionCostes(); }
+function getIngresosReal() { return DATA.evento.ingresos + calcDesviacionIngresos(); }
+function getResultado() { return getIngresosReal() - getCosteReal(); }
+
+// ═══════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════════
+function renderDashboard() {
+  const costeReal = getCosteReal();
+  const ingresosReal = getIngresosReal();
+  const resultado = getResultado();
+  const devCostes = calcDesviacionCostes();
+  const devIngresos = calcDesviacionIngresos();
+  const decisiones = Object.keys(DATA.decisiones).length;
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat"><div class="stat-label">Coste Planificado</div><div class="stat-value">${f(DATA.evento.costePlanificado)}€</div><div class="stat-sub">Base del evento</div></div>
+    <div class="stat amber"><div class="stat-label">Desviación Costes</div><div class="stat-value">${devCostes>=0?'+':''}${f(devCostes)}€</div><div class="stat-sub">Respecto al plan</div></div>
+    <div class="stat ${devIngresos>=0?'green':'red'}"><div class="stat-label">Desviación Ingresos</div><div class="stat-value">${devIngresos>=0?'+':''}${f(devIngresos)}€</div><div class="stat-sub">Respecto al plan</div></div>
+    <div class="stat red"><div class="stat-label">Coste Real</div><div class="stat-value">${f(costeReal)}€</div><div class="stat-sub">Plan + desviaciones</div></div>
+    <div class="stat green"><div class="stat-label">Ingresos Real</div><div class="stat-value">${f(ingresosReal)}€</div><div class="stat-sub">Plan + desviaciones</div></div>
+    <div class="stat ${resultado>=0?'green':'red'}"><div class="stat-label">Resultado</div><div class="stat-value">${resultado>=0?'+':''}${f(resultado)}€</div><div class="stat-sub">${resultado>=0?'Superávit':'Déficit'}</div></div>
+    <div class="stat purple"><div class="stat-label">Decisiones</div><div class="stat-value">${decisiones}</div><div class="stat-sub">Registradas</div></div>
+  `;
+
+  // Resumen decisiones
+  let html = '';
+  if (decisiones === 0) {
+    html = '<p style="color:var(--ink3);padding:20px;text-align:center;">No hay decisiones registradas aún. Empieza por los Supuestos del panel izquierdo.</p>';
+  } else {
+    const entries = Object.entries(DATA.decisiones).sort((a,b) => (a[0]).localeCompare(b[0]));
+    entries.forEach(([key, dec]) => {
+      const ic = dec.impactoCostes || 0;
+      const ii = dec.impactoIngresos || 0;
+      html += `<div class="historial-item">
+        <div class="hist-icon">${dec.opcion}</div>
+        <div class="hist-body">
+          <div class="hist-title">${dec.titulo || key}</div>
+          <div class="hist-meta">Responsable: ${dec.responsable || '–'} · ${dec.fecha || ''}</div>
+          ${ic !== 0 ? `<span class="badge-cost-${ic>0?'neg':'pos'}" style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:.73rem;font-weight:600;margin-top:3px;">Costes: ${ic>=0?'+':''}${f(ic)}€</span>` : ''}
+          ${ii !== 0 ? `<span class="badge-cost-${ii<0?'neg':'pos'}" style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:.73rem;font-weight:600;margin-top:3px;margin-left:4px;">Ingresos: ${ii>=0?'+':''}${f(ii)}€</span>` : ''}
+          ${dec.impactoCualitativo ? `<div class="qual-tag">${dec.impactoCualitativo}</div>` : ''}
+          <div class="hist-justif">${dec.justificacion || ''}</div>
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById('dashResumen').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SUPUESTO 11
+// ═══════════════════════════════════════════════════════════════════
+function renderSup11() {
+  const sel = DATA.decisiones['sup11'] ? DATA.decisiones['sup11'].opcion : null;
+
+  // Tabla comparativa
+  let tbl = `<tr><th>Opción</th><th>Coste Base</th><th>Riesgo Esperado</th><th>Coste Ajustado</th><th>Riesgo Técnico</th></tr>`;
+  SUP11_OPCIONES.forEach(o => {
+    const riesgo = o.riesgoProb > 0 ? (o.riesgoProb/100)*o.riesgoImpacto : 0;
+    const ajustado = o.coste + riesgo;
+    const isSel = sel === o.id;
+    tbl += `<tr class="${isSel?'highlight':''}">
+      <td><strong>${o.id}. ${o.titulo}</strong></td>
+      <td>${f(o.coste)}€</td>
+      <td class="risk-cell">${o.riesgoProb>0? f(riesgo)+'€ ('+o.riesgoProb+'%×'+f(o.riesgoImpacto)+'€)' : '0€'}</td>
+      <td><strong>${f(ajustado)}€</strong></td>
+      <td>${o.riesgoProb>0?'Medio':'Bajo'}</td>
+    </tr>`;
+  });
+  document.getElementById('sup11-comp-table').innerHTML = tbl;
+
+  // Opciones cards
+  let html = '';
+  SUP11_OPCIONES.forEach(o => {
+    const riesgo = o.riesgoProb > 0 ? (o.riesgoProb/100)*o.riesgoImpacto : 0;
+    html += `<div class="opcion-card ${sel===o.id?'selected':''}" onclick="selectSup11('${o.id}')">
+      <div class="opcion-head">
+        <span class="opcion-label">Opción ${o.id}: ${o.titulo}</span>
+        <span class="opcion-badge badge-cost-neg">${f(o.coste)}€</span>
+      </div>
+      ${o.detalles.map(d=>`<div class="opcion-detail">• ${d}</div>`).join('')}
+      ${o.riesgoProb>0 ? `<div class="opcion-risk-box">⚠️ <strong>Riesgo esperado:</strong> ${o.riesgoProb}% × ${f(o.riesgoImpacto)}€ = <strong>${f(riesgo)}€</strong> → Coste ajustado: <strong>${f(o.coste+riesgo)}€</strong></div>` : ''}
+      <div class="opcion-detail" style="color:var(--ink2);margin-top:6px;font-style:italic;">${o.notas}</div>
+    </div>`;
+  });
+  document.getElementById('sup11-opciones').innerHTML = html;
+
+  // Campos
+  if (DATA.decisiones['sup11']) {
+    document.getElementById('sup11-responsable').value = DATA.decisiones['sup11'].responsable || '';
+    document.getElementById('sup11-coste').value = DATA.decisiones['sup11'].costeRegistrado || '';
+    document.getElementById('sup11-justif').value = DATA.decisiones['sup11'].justificacion || '';
+  }
+}
+function selectSup11(id) {
+  if (!DATA.decisiones['sup11']) DATA.decisiones['sup11'] = {};
+  DATA.decisiones['sup11'].opcion = id;
+  renderSup11();
+}
+function guardarSup11() {
+  const d = DATA.decisiones['sup11'];
+  if (!d || !d.opcion) { toast('Selecciona una opción primero', 'error'); return; }
+  const just = document.getElementById('sup11-justif').value.trim();
+  if (!just) { toast('La justificación es obligatoria', 'error'); return; }
+
+  const opData = SUP11_OPCIONES.find(o => o.id === d.opcion);
+  const riesgo = opData.riesgoProb > 0 ? (opData.riesgoProb/100)*opData.riesgoImpacto : 0;
+
+  DATA.decisiones['sup11'] = {
+    titulo: 'Sup.11 – Negociación proveedor (Opción '+d.opcion+')',
+    opcion: d.opcion,
+    responsable: document.getElementById('sup11-responsable').value,
+    costeRegistrado: parseInt(document.getElementById('sup11-coste').value) || opData.coste,
+    justificacion: just,
+    impactoCostes: opData.coste - 3800, // desviación respecto al presupuesto máximo
+    impactoIngresos: 0,
+    riesgoEsperado: riesgo,
+    fecha: new Date().toLocaleString()
+  };
+  saveData();
+  toast('✅ Supuesto 11 guardado', 'success');
+  renderSup11();
+  renderDashboard();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SUPUESTO 12
+// ═══════════════════════════════════════════════════════════════════
+function renderSup12() {
+  const sel = DATA.decisiones['sup12'] ? DATA.decisiones['sup12'].opcion : null;
+  const base = 3720; // coste negociado sup11 opB
+
+  // Tabla comparativa
+  let tbl = `<tr><th>Opción</th><th>Coste Adicional</th><th>Prob. Incumplimiento</th><th>Riesgo Esperado</th><th>Coste Total Esperado</th></tr>`;
+  SUP12_OPCIONES.forEach(o => {
+    const riesgo = (o.riesgoProb/100)*o.riesgoImpacto;
+    const total = base + o.costeAdicional + riesgo;
+    const isSel = sel === o.id;
+    tbl += `<tr class="${isSel?'highlight':''}">
+      <td><strong>${o.id}. ${o.titulo}</strong></td>
+      <td>+${f(o.costeAdicional)}€</td>
+      <td>${o.riesgoProb}%</td>
+      <td class="risk-cell">${f(riesgo)}€ (${o.riesgoProb}%×${f(o.riesgoImpacto)}€)</td>
+      <td><strong>${f(total)}€</strong></td>
+    </tr>`;
+  });
+  document.getElementById('sup12-comp-table').innerHTML = tbl;
+
+  // Opciones
+  let html = '';
+  SUP12_OPCIONES.forEach(o => {
+    const riesgo = (o.riesgoProb/100)*o.riesgoImpacto;
+    const total = base + o.costeAdicional + riesgo;
+    html += `<div class="opcion-card ${sel===o.id?'selected':''}" onclick="selectSup12('${o.id}')">
+      <div class="opcion-head">
+        <span class="opcion-label">Opción ${o.id}: ${o.titulo}</span>
+        <span class="opcion-badge badge-cost-neg">+${f(o.costeAdicional)}€</span>
+      </div>
+      ${o.detalles.map(d=>`<div class="opcion-detail">• ${d}</div>`).join('')}
+      <div class="opcion-risk-box">🔒 <strong>Riesgo esperado:</strong> ${o.riesgoProb}% × ${f(o.riesgoImpacto)}€ = <strong>${f(riesgo)}€</strong><br>
+        <strong>Coste total esperado:</strong> ${f(base)}€ + ${f(o.costeAdicional)}€ + ${f(riesgo)}€ = <strong>${f(total)}€</strong></div>
+    </div>`;
+  });
+  document.getElementById('sup12-opciones').innerHTML = html;
+
+  if (DATA.decisiones['sup12']) {
+    document.getElementById('sup12-responsable').value = DATA.decisiones['sup12'].responsable || '';
+    document.getElementById('sup12-coste').value = DATA.decisiones['sup12'].costeAdicional || '';
+    document.getElementById('sup12-justif').value = DATA.decisiones['sup12'].justificacion || '';
+  }
+}
+function selectSup12(id) {
+  if (!DATA.decisiones['sup12']) DATA.decisiones['sup12'] = {};
+  DATA.decisiones['sup12'].opcion = id;
+  renderSup12();
+}
+function guardarSup12() {
+  const d = DATA.decisiones['sup12'];
+  if (!d || !d.opcion) { toast('Selecciona una opción primero', 'error'); return; }
+  const just = document.getElementById('sup12-justif').value.trim();
+  if (!just) { toast('La justificación es obligatoria', 'error'); return; }
+
+  const opData = SUP12_OPCIONES.find(o => o.id === d.opcion);
+  const riesgo = (opData.riesgoProb/100)*opData.riesgoImpacto;
+
+  DATA.decisiones['sup12'] = {
+    titulo: 'Sup.12 – Modalidad contratación (Opción '+d.opcion+')',
+    opcion: d.opcion,
+    responsable: document.getElementById('sup12-responsable').value,
+    costeAdicional: opData.costeAdicional,
+    justificacion: just,
+    impactoCostes: opData.costeAdicional,
+    impactoIngresos: 0,
+    riesgoEsperado: riesgo,
+    fecha: new Date().toLocaleString()
+  };
+  saveData();
+  toast('✅ Supuesto 12 guardado', 'success');
+  renderSup12();
+  renderDashboard();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FUNCIÓN GENÉRICA: RENDER SITUACIONES CON 3 OPCIONES
+// ═══════════════════════════════════════════════════════════════════
+function renderSituaciones(containerId, supNum, sitsData, prefix) {
+  let html = '';
+  sitsData.forEach((sit, idx) => {
+    const key = prefix + '_sit' + sit.num;
+    const sel = DATA.decisiones[key] ? DATA.decisiones[key].opcion : null;
+    const isVariable = sit.tipo === 'variable';
+    const conRiesgo = sit.conRiesgo;
+
+    html += `<div class="situacion-box">
+      <div class="situacion-title-bar">
+        <span class="sit-badge">Situación ${sit.num}</span>
+        ${sit.titulo}
+        ${sit.tipo==='cualitativo' ? '<span class="qual-tag" style="margin-left:auto;">Solo cualitativo</span>' : ''}
+        ${isVariable ? '<span class="badge-risk" style="display:inline-block;padding:2px 8px;border-radius:5px;font-size:.7rem;margin-left:6px;">Coste variable</span>' : ''}
+        ${conRiesgo ? '<span class="badge-risk" style="display:inline-block;padding:2px 8px;border-radius:5px;font-size:.7rem;margin-left:6px;">Con riesgo</span>' : ''}
+      </div>
+      <div class="situacion-content">
+        <div class="situacion-contexto">${sit.contexto}</div>`;
+
+    // Tabla comparativa si tiene riesgo
+    if (conRiesgo) {
+      html += `<div class="card" style="margin-bottom:12px;padding:14px;">
+        <div style="font-size:.78rem;font-weight:600;margin-bottom:8px;">📊 Tabla de Riesgo Esperado</div>
+        <table class="comp-table"><tr><th>Opción</th><th>Coste</th><th>Prob.</th><th>Impacto</th><th>Riesgo Esp.</th><th>Total Esp.</th></tr>`;
+      sit.opciones.forEach(o => {
+        const riesgo = o.riesgoProb ? (o.riesgoProb/100)*o.riesgoImpacto : 0;
+        html += `<tr class="${sel===o.id?'highlight':''}"><td><strong>${o.id}. ${o.titulo}</strong></td><td>${f(o.coste)}€</td><td>${o.riesgoProb||0}%</td><td>${f(o.riesgoImpacto||0)}€</td><td class="risk-cell">${f(riesgo)}€</td><td><strong>${f(o.coste+riesgo)}€</strong></td></tr>`;
+      });
+      html += `</table></div>`;
+    }
+
+    // Cards opciones
+    html += `<div class="opciones-grid tres">`;
+    sit.opciones.forEach(o => {
+      let badgeText, badgeClass;
+      if (isVariable) {
+        const cost = Math.round(o.precioAsistente * DATA.evento.asistentes);
+        badgeText = f(cost)+'€ ('+o.precioAsistente+'€×'+DATA.evento.asistentes+')';
+        badgeClass = cost > 0 ? 'badge-cost-neg' : 'badge-cost-zero';
+      } else {
+        badgeText = (o.coste>0?'+':'') + f(o.coste)+'€';
+        badgeClass = o.coste > 0 ? 'badge-cost-neg' : (o.coste < 0 ? 'badge-cost-pos' : 'badge-cost-zero');
+      }
+      const riesgo = (o.riesgoProb && conRiesgo) ? (o.riesgoProb/100)*o.riesgoImpacto : 0;
+
+      html += `<div class="opcion-card ${sel===o.id?'selected':''}" onclick="selectGeneric('${key}','${o.id}','${supNum}')">
+        <div class="opcion-head">
+          <span class="opcion-label">Opción ${o.id}: ${o.titulo}</span>
+          <span class="opcion-badge ${badgeClass}">${badgeText}</span>
+        </div>
+        ${o.detalles.map(d=>`<div class="opcion-detail">• ${d}</div>`).join('')}
+        ${conRiesgo && o.riesgoProb ? `<div class="opcion-risk-box">⚠️ <strong>Riesgo:</strong> ${o.riesgoProb}%×${f(o.riesgoImpacto)}€ = <strong>${f(riesgo)}€</strong> · Total esp.: <strong>${f(o.coste+riesgo)}€</strong></div>` : ''}
+        ${o.cualitativo ? `<div class="qual-tag">${o.cualitativo}</div>` : ''}
+      </div>`;
+    });
+    html += `</div>`;
+
+    // Formulario
+    html += `<div class="form-row" style="margin-top:14px;">
+      <div class="form-group">
+        <label>Responsable</label>
+        <input type="text" id="resp-${key}" placeholder="Nombre del responsable" value="${DATA.decisiones[key]?.responsable||''}">
+      </div>
+      ${sit.tipo!=='cualitativo' ? `<div class="form-group">
+        <label>Coste registrado (€)</label>
+        <input type="number" id="coste-${key}" placeholder="Coste real" value="${DATA.decisiones[key]?.costeRegistrado||''}">
+      </div>` : '<div></div>'}
+    </div>`;
+
+    if (sit.tipo === 'cualitativo') {
+      html += `<div class="form-group">
+        <label>Impacto cualitativo registrado</label>
+        <input type="text" id="cual-${key}" placeholder="Describe el efecto en imagen, relaciones, percepción..." value="${DATA.decisiones[key]?.impactoCualitativo||''}">
+      </div>`;
+    }
+
+    html += `<div class="form-group">
+      <label>Justificación *</label>
+      <textarea id="just-${key}" placeholder="Justifica tu decisión según los objetivos del evento...">${DATA.decisiones[key]?.justificacion||''}</textarea>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="guardarGeneric('${key}','${supNum}',${sit.num})">💾 Guardar decisión</button>
+    <div id="saved-${key}" class="alert alert-success hide" style="margin-top:10px;">${DATA.decisiones[key] ? '✅ Decisión guardada · Opción '+DATA.decisiones[key].opcion : ''}</div>
+    </div></div>`;
+  });
+  document.getElementById(containerId).innerHTML = html;
+}
+
+function selectGeneric(key, id, supNum) {
+  if (!DATA.decisiones[key]) DATA.decisiones[key] = {};
+  DATA.decisiones[key].opcion = id;
+  renderPage(supNum);
+}
+
+function guardarGeneric(key, supNum, sitNum) {
+  const d = DATA.decisiones[key];
+  if (!d || !d.opcion) { toast('Selecciona una opción primero', 'error'); return; }
+  const just = document.getElementById('just-'+key)?.value?.trim();
+  if (!just) { toast('La justificación es obligatoria', 'error'); return; }
+
+  // Buscar datos de la situación
+  let sitData, opData;
+  const allSups = { sup13: SUP13_SITS, sup14: SUP14_SITS, sup15: SUP15_SITS, sup16: SUP16_SITS };
+  const supKey = key.split('_')[0]; // sup13, sup14, etc
+  const sitsArr = allSups[supKey];
+  if (sitsArr) {
+    sitData = sitsArr.find(s => s.num === sitNum);
+    if (sitData) opData = sitData.opciones.find(o => o.id === d.opcion);
+  }
+
+  let impactoCostes = 0;
+  let impactoIngresos = 0;
+  let riesgoEsp = 0;
+
+  if (opData) {
+    if (sitData.tipo === 'variable') {
+      impactoCostes = Math.round(opData.precioAsistente * DATA.evento.asistentes);
+    } else if (sitData.tipo === 'roi') {
+      // Sup16 Sit3: coste − ingreso por socio
+      impactoCostes = opData.coste;
+      if (d.opcion === 'B') impactoIngresos = DATA.evento.precioSocio; // +1 socio
+    } else if (sitData.tipo === 'economico-ahorro') {
+      // Sup16 Sit2: opA ahorro −200, opB coste +180
+      impactoCostes = opData.coste; // ya tiene signo correcto
+    } else if (sitData.tipo === 'especial-conversion') {
+      impactoCostes = opData.coste;
+      // opB: −1% conversión → impacto indirecto en ingresos
+      if (d.opcion === 'B') {
+        impactoIngresos = -(DATA.evento.ingresos * 0.01); // −1% de ingresos
+      }
+    } else {
+      impactoCostes = opData.coste || 0;
+    }
+    if (sitData.conRiesgo && opData.riesgoProb) {
+      riesgoEsp = (opData.riesgoProb/100)*opData.riesgoImpacto;
+    }
+  }
+
+  DATA.decisiones[key] = {
+    titulo: `Sup.${supKey.replace('sup','')} – ${sitData?.titulo||key} (Opción ${d.opcion})`,
+    opcion: d.opcion,
+    responsable: document.getElementById('resp-'+key)?.value || '',
+    costeRegistrado: document.getElementById('coste-'+key)?.value || '',
+    justificacion: just,
+    impactoCostes: impactoCostes,
+    impactoIngresos: impactoIngresos,
+    impactoCualitativo: document.getElementById('cual-'+key)?.value || (opData?.cualitativo || ''),
+    riesgoEsperado: riesgoEsp,
+    fecha: new Date().toLocaleString()
+  };
+
+  saveData();
+  toast('✅ Decisión guardada', 'success');
+  // Show saved badge
+  const savedDiv = document.getElementById('saved-'+key);
+  if (savedDiv) { savedDiv.classList.remove('hide'); savedDiv.textContent = '✅ Decisión guardada · Opción '+d.opcion; }
+  renderDashboard();
+}
+
+// ─── RENDER SUPUESTOS ───
+function renderSup13() { renderSituaciones('sup13-body', 'sup13', SUP13_SITS, 'sup13'); }
+function renderSup14() { renderSituaciones('sup14-body', 'sup14', SUP14_SITS, 'sup14'); }
+function renderSup15() { renderSituaciones('sup15-body', 'sup15', SUP15_SITS, 'sup15'); }
+function renderSup16() { renderSituaciones('sup16-body', 'sup16', SUP16_SITS, 'sup16'); }
+
+// ═══════════════════════════════════════════════════════════════════
+// RESULTADO FINAL
+// ═══════════════════════════════════════════════════════════════════
+function renderResultado() {
+  const costeReal = getCosteReal();
+  const ingresosReal = getIngresosReal();
+  const resultado = getResultado();
+  const devC = calcDesviacionCostes();
+  const devI = calcDesviacionIngresos();
+  const isPos = resultado >= 0;
+
+  let html = `
+    <div class="resultado-hero ${isPos?'':'deficit'}">
+      <h3>RESULTADO FINAL DEL EVENTO</h3>
+      <div class="res-num">${resultado>=0?'+':''}${f(resultado)}€</div>
+      <div class="res-label">${isPos?'✅ Superávit':'⚠️ Déficit'}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>💰 Desglose Económico</h3></div>
+      <div class="before-after">
+        <div class="ba-box">
+          <h5>PLANIFICADO</h5>
+          <div class="ba-row"><span>Costes</span><span><strong>${f(DATA.evento.costePlanificado)}€</strong></span></div>
+          <div class="ba-row"><span>Ingresos</span><span><strong>${f(DATA.evento.ingresos)}€</strong></span></div>
+          <div class="ba-row" style="margin-top:8px;border-top:1px solid #eee;padding-top:6px;"><span>Resultado</span><span><strong>+${f(DATA.evento.ingresos - DATA.evento.costePlanificado)}€</strong></span></div>
+        </div>
+        <div class="ba-arrow">→</div>
+        <div class="ba-box after">
+          <h5>REAL (tras decisiones)</h5>
+          <div class="ba-row"><span>Costes</span><span><strong>${f(costeReal)}€</strong> <span style="font-size:.72rem;color:${devC>=0?'var(--red)':'var(--green)'}">(${devC>=0?'+':''}${f(devC)}€)</span></span></div>
+          <div class="ba-row"><span>Ingresos</span><span><strong>${f(ingresosReal)}€</strong> <span style="font-size:.72rem;color:${devI>=0?'var(--green)':'var(--red)'}">(${devI>=0?'+':''}${f(devI)}€)</span></span></div>
+          <div class="ba-row" style="margin-top:8px;border-top:1px solid #c7d2fe;padding-top:6px;"><span><strong>Resultado</strong></span><span><strong>${resultado>=0?'+':''}${f(resultado)}€</strong></span></div>
+        </div>
+      </div>
+    </div>`;
+
+  // Listado de decisiones
+  html += `<div class="card"><div class="card-header"><h3>📋 Todas las decisiones registradas</h3></div>`;
+  const entries = Object.entries(DATA.decisiones).sort((a,b) => a[0].localeCompare(b[0]));
+  if (entries.length === 0) {
+    html += '<p style="color:var(--ink3);padding:16px;text-align:center;">No hay decisiones registradas.</p>';
+  } else {
+    entries.forEach(([key,dec]) => {
+      const ic = dec.impactoCostes || 0;
+      const ii = dec.impactoIngresos || 0;
+      html += `<div class="historial-item">
+        <div class="hist-icon" style="background:var(--accent-light);color:var(--accent);">${dec.opcion}</div>
+        <div class="hist-body">
+          <div class="hist-title">${dec.titulo || key}</div>
+          <div class="hist-meta">Responsable: <strong>${dec.responsable||'–'}</strong> · Fecha: ${dec.fecha||'–'}</div>
+          <div style="margin-top:5px;">
+            ${ic !== 0 ? `<span class="opcion-badge ${ic>0?'badge-cost-neg':'badge-cost-pos'}" style="margin-right:6px;">Costes: ${ic>=0?'+':''}${f(ic)}€</span>` : ''}
+            ${ii !== 0 ? `<span class="opcion-badge ${ii<0?'badge-cost-neg':'badge-cost-pos'}" style="margin-right:6px;">Ingresos: ${ii>=0?'+':''}${f(ii)}€</span>` : ''}
+            ${dec.riesgoEsperado ? `<span class="opcion-badge badge-risk">Riesgo esp.: ${f(dec.riesgoEsperado)}€</span>` : ''}
+            ${dec.impactoCualitativo ? `<div class="qual-tag">${dec.impactoCualitativo}</div>` : ''}
+          </div>
+          <div class="hist-justif">${dec.justificacion}</div>
+        </div>
+      </div>`;
+    });
+  }
+  html += `</div>`;
+
+  // Análisis
+  html += `<div class="card">
+    <div class="card-header"><h3>💡 Análisis Final</h3></div>
+    <div class="alert ${isPos?'alert-success':'alert-warning'}">
+      <strong>${isPos?'El evento mantiene superávit':'El evento presenta déficit'}.</strong><br>
+      ${isPos
+        ? `Las decisiones tomadas han generado un resultado de <strong>+${f(resultado)}€</strong>. Las desviaciones en costes (${devC>=0?'+':''}${f(devC)}€) y en ingresos (${devI>=0?'+':''}${f(devI)}€) han sido gestionadas dentro de márgenes razonables.`
+        : `El resultado muestra un déficit de <strong>${f(Math.abs(resultado))}€</strong>. Las desviaciones acumuladas han impactado el presupuesto, pero se han priorizado calidad y coherencia con los objetivos del evento.`
+      }
+    </div>
+    <p style="font-size:.82rem;color:var(--ink3);margin-top:10px;">📌 Idea clave: <em>"Un evento profesional no es gastar menos, sino invertir mejor. Cada euro adicional debe tener una razón y un impacto esperado."</em></p>
+  </div>`;
+
+  document.getElementById('resultado-content').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════════════════
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'EventFlow-APAD-2026.json';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('📤 JSON exportado');
+}
+function importJSON(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(ev) {
+    try {
+      DATA = JSON.parse(ev.target.result);
+      await saveData();
+      toast('📥 Datos importados', 'success');
+      renderPage('dashboard'); goTo('dashboard');
+    } catch(err) { toast('❌ Error al importar', 'error'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+function exportCSV() {
+  let csv = 'Supuesto,Opción,Título,Responsable,Impacto Costes (€),Impacto Ingresos (€),Riesgo Esperado (€),Impacto Cualitativo,Justificación,Fecha\n';
+  Object.entries(DATA.decisiones).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([key,d]) => {
+    csv += `"${key}","${d.opcion}","${d.titulo||''}","${d.responsable||''}","${d.impactoCostes||0}","${d.impactoIngresos||0}","${d.riesgoEsperado||0}","${d.impactoCualitativo||''}","${(d.justificacion||'').replace(/"/g,'""')}","${d.fecha||''}"\n`;
+  });
+  csv += `\n"RESUMEN","","","","","","","","",""
+"Coste Planificado","${DATA.evento.costePlanificado}","","","","","","","",""
+"Coste Real","${getCosteReal()}","","","","","","","",""
+"Ingresos Planificados","${DATA.evento.ingresos}","","","","","","","",""
+"Ingresos Reales","${getIngresosReal()}","","","","","","","",""
+"Resultado","${getResultado()}","","","","","","","",""\n`;
+
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'EventFlow-APAD-2026.csv';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('📊 CSV exportado');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════════
+function f(n) { return Number(n).toLocaleString('es-ES'); }
+
+// ═══════════════════════════════════════════════════════════════════
+// INICIALIZACIÓN CON DECISIONES DE EJEMPLO
+// ═══════════════════════════════════════════════════════════════════
+function cargarDecisionesEjemplo() {
+  // Solo cargar si no hay decisiones previas
+  if (Object.keys(DATA.decisiones).length > 0) return;
+  
+  DATA.evento.responsableGeneral = 'Ana Martínez - Directora General de Proyectos';
+  
+  // SUPUESTO 11 - Negociación proveedor
+  DATA.decisiones.sup11 = {
+    titulo: 'Sup.11 – Negociación con Proveedor Principal (Opción B)',
+    opcion: 'B',
+    responsable: 'Carlos Hernández - Director Financiero',
+    costeRegistrado: '3765',
+    justificacion: 'La negociación estructurada permite mantener la relación con un proveedor de confianza, conseguir un descuento del 7% (280€) que compensa el coste de gestión (45€), y quedarnos dentro del presupuesto máximo (3.765€ vs 3.800€). El riesgo técnico es bajo comparado con cambiar de proveedor. Económicamente es la opción más eficiente: coste final 3.765€ frente a 4.000€ de la aceptación directa o 3.500€ ajustado por riesgo del proveedor alternativo.',
+    impactoCostes: 3765,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Mantiene relación de confianza con proveedor conocido',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 12 - Modalidad contratación
+  DATA.decisiones.sup12 = {
+    titulo: 'Sup.12 – Modalidad de Contratación (Opción B)',
+    opcion: 'B',
+    responsable: 'Carlos Hernández - Director Financiero',
+    costeRegistrado: '120',
+    justificacion: 'El contrato con penalización (120€ adicionales) reduce significativamente el riesgo de incumplimiento del 25% al 10%, con un riesgo esperado de solo 25€ frente a los 150€ de la opción básica. El coste total esperado es 3.865€ (el más bajo de las tres opciones). Esta modalidad equilibra seguridad jurídica y eficiencia económica. La inversión en revisión legal (120€) se justifica por la reducción de riesgo y la protección ante posibles incumplimientos que podrían costar hasta 600€.',
+    impactoCostes: 120,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Aumenta seguridad jurídica del evento',
+    riesgoEsperado: 25,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 13 - Situación 1: Orden intervención
+  DATA.decisiones.sup13_sit1 = {
+    titulo: 'Sup.13 – Orden de intervención (Opción B)',
+    opcion: 'B',
+    responsable: 'Laura Sánchez - Coordinadora de Protocolo',
+    costeRegistrado: '',
+    justificacion: 'La apertura corporativa refuerza la identidad de la organización APAD y permite a la dirección establecer desde el inicio los objetivos y el marco del evento. Aunque puede generar cierta tensión institucional, este es un evento corporativo donde la organización debe liderar el discurso. El ponente principal queda así posicionado como experto técnico tras el marco institucional, lo que aumenta su credibilidad. Esta decisión es coherente con un evento de presentación corporativa.',
+    impactoCostes: 0,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Refuerza identidad corporativa APAD como organizador principal',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 13 - Situación 2: Mesa presidencial
+  DATA.decisiones.sup13_sit2 = {
+    titulo: 'Sup.13 – Ubicación en mesa presidencial (Opción B)',
+    opcion: 'B',
+    responsable: 'Laura Sánchez - Coordinadora de Protocolo',
+    costeRegistrado: '',
+    justificacion: 'La mesa equilibrada (dirección + patrocinador + institución) reconoce a todos los grupos de interés clave del evento: la organización como responsable, el patrocinador como financiador estratégico, y la institución como apoyo oficial. Aunque la gestión protocolaria es más compleja, este equilibrio minimiza riesgos políticos y fortalece relaciones futuras con todos los actores. Es la opción más diplomática y profesional para un evento académico con múltiples stakeholders.',
+    impactoCostes: 0,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Equilibrio de intereses entre todos los stakeholders',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 13 - Situación 3: Atención invitados
+  DATA.decisiones.sup13_sit3 = {
+    titulo: 'Sup.13 – Nivel de atención a invitados clave (Opción B)',
+    opcion: 'B',
+    responsable: 'Laura Sánchez - Coordinadora de Protocolo',
+    costeRegistrado: '150',
+    justificacion: 'La atención personalizada con 1 auxiliar de protocolo (150€) mejora significativamente la percepción profesional del evento y las relaciones con invitados clave (instituciones, grandes patrocinadores, autoridades académicas). Esta inversión es proporcionada para un evento de 420 asistentes y 17.120€ de ingresos. La opción premium (300€) sería excesiva para este perfil de evento, mientras que la atención estándar podría generar una experiencia impersonal con perfiles que son estratégicos para futuras ediciones.',
+    impactoCostes: 150,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Mejora de percepción profesional y relaciones estratégicas',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 14 - Situación 1: Control accesos
+  DATA.decisiones.sup14_sit1 = {
+    titulo: 'Sup.14 – Control de accesos y aforo (Opción B)',
+    opcion: 'B',
+    responsable: 'Miguel Ángel Torres - Coordinador Operativo',
+    costeRegistrado: '120',
+    justificacion: 'El refuerzo puntual con 1 auxiliar adicional (120€) equilibra eficiencia operativa y coste. Para 420 asistentes, el control básico genera riesgo de saturación en el acceso, lo que puede crear una mala primera impresión. El control profesional (300€) sería sobredimensionado para este evento. La opción B reduce los tiempos de espera sin incurrir en costes excesivos, mejorando la experiencia inicial del asistente que es crítica para la percepción global del evento.',
+    impactoCostes: 120,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Mejora la primera impresión y fluidez de acceso',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 14 - Situación 2: Contingencias técnicas
+  DATA.decisiones.sup14_sit2 = {
+    titulo: 'Sup.14 – Gestión de contingencias técnicas (Opción B)',
+    opcion: 'B',
+    responsable: 'Miguel Ángel Torres - Coordinador Operativo',
+    costeRegistrado: '200',
+    justificacion: 'El respaldo parcial (200€) es la opción óptima en términos de coste-beneficio. Reduce la probabilidad de incidencia del 35% al 15% y el impacto de 400€ a 200€, con un riesgo esperado de solo 30€ frente a 140€ sin respaldo. El coste total esperado (230€) es razonable considerando que un fallo técnico grave en un evento académico de esta magnitud podría comprometer completamente el programa. El respaldo completo (401,50€ total esperado) sería excesivo para el nivel de riesgo residual del 3%.',
+    impactoCostes: 200,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Reduce significativamente riesgo de fallos críticos',
+    riesgoEsperado: 30,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 14 - Situación 3: Seguridad
+  DATA.decisiones.sup14_sit3 = {
+    titulo: 'Sup.14 – Medidas de seguridad (Opción A)',
+    opcion: 'A',
+    responsable: 'Miguel Ángel Torres - Coordinador Operativo',
+    costeRegistrado: '0',
+    justificacion: 'El cumplimiento mínimo normativo es suficiente para este tipo de evento académico-corporativo. No se prevén riesgos de seguridad especiales que justifiquen inversiones adicionales de 250€ o 500€. El perfil del asistente (profesionales académicos), el formato del evento (presentación y ponencias) y el lugar (centro de convenciones con medidas propias) hacen innecesario reforzar la seguridad más allá de lo obligatorio. Estos recursos se destinan mejor a otras partidas con mayor impacto en la experiencia y objetivos del evento.',
+    impactoCostes: 0,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Cumplimiento normativo estándar',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 15 - Situación 1: Modelo recepción
+  DATA.decisiones.sup15_sit1 = {
+    titulo: 'Sup.15 – Modelo de recepción (Opción B)',
+    opcion: 'B',
+    responsable: 'Patricia Ruiz - Responsable de Atención al Asistente',
+    costeRegistrado: '180',
+    justificacion: 'La recepción organizada con dos puntos de acceso y personal diferenciado (180€) mejora significativamente la fluidez y la atención para 420 asistentes. Es la primera interacción física del evento y marca la percepción inicial. La opción básica generaría colas y atención limitada, mientras que la profesionalizada (350€) sería excesiva para este formato. La inversión de 180€ es proporcionada (0,43€ por asistente) y mejora notablemente la experiencia sin costes desproporcionados.',
+    impactoCostes: 180,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Mejora fluidez y primera impresión del evento',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 15 - Situación 2: Acreditaciones (COSTE VARIABLE)
+  DATA.decisiones.sup15_sit2 = {
+    titulo: 'Sup.15 – Acreditaciones (Opción B)',
+    opcion: 'B',
+    responsable: 'Patricia Ruiz - Responsable de Atención al Asistente',
+    costeRegistrado: '504',
+    justificacion: 'Las acreditaciones corporativas (1,20€ × 420 = 504€) refuerzan la imagen profesional del evento y justifican el precio de entrada. El diseño corporativo coherente transmite seriedad y pertenencia, elementos importantes en un evento académico. La opción simple (210€) genera una imagen de bajo coste poco coherente con el posicionamiento del evento, mientras que la premium (1.050€) supone un coste excesivo (2,5€/persona) que no aporta valor diferencial suficiente. La opción B equilibra imagen profesional con eficiencia económica.',
+    impactoCostes: 504,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Refuerza imagen corporativa y profesional',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 15 - Situación 3: Atención VIP
+  DATA.decisiones.sup15_sit3 = {
+    titulo: 'Sup.15 – Atención a invitados clave (Opción B)',
+    opcion: 'B',
+    responsable: 'Patricia Ruiz - Responsable de Atención al Asistente',
+    costeRegistrado: '150',
+    justificacion: 'La atención personalizada con 1 auxiliar dedicado (150€) es coherente con la decisión tomada en el Supuesto 13 Situación 3. Para un evento con invitados institucionales, patrocinadores estratégicos y autoridades académicas, la diferenciación en atención fortalece relaciones futuras y genera valor más allá del evento. No diferenciar (0€) sería un error estratégico, mientras que la atención protocolaria completa (300€) duplica el coste sin aportar valor proporcional en un evento de este perfil.',
+    impactoCostes: 150,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Fortalece relaciones estratégicas futuras',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 16 - Situación 1: Retraso programa
+  DATA.decisiones.sup16_sit1 = {
+    titulo: 'Sup.16 – Retraso en el programa (Opción A)',
+    opcion: 'A',
+    responsable: 'Miguel Ángel Torres - Coordinador Operativo',
+    costeRegistrado: '120',
+    justificacion: 'Mantener el programa completo (120€ adicionales en personal) es esencial para cumplir los objetivos del evento. Recortar la intervención final podría generar un −1% en conversión de socios (impacto indirecto en ingresos futuros) y transmitir una imagen de desorganización. Para un evento académico donde el contenido es el valor principal, sacrificar una ponencia por ahorrar 120€ sería contraproducente. Los asistentes han pagado por un programa completo y la reputación del evento depende de cumplir lo prometido. Esta inversión adicional protege el valor percibido.',
+    impactoCostes: 120,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Mantiene calidad y cumplimiento del programa',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 16 - Situación 2: Incidencia catering
+  DATA.decisiones.sup16_sit2 = {
+    titulo: 'Sup.16 – Incidencia con catering (Opción B)',
+    opcion: 'B',
+    responsable: 'Miguel Ángel Torres - Coordinador Operativo',
+    costeRegistrado: '180',
+    justificacion: 'El servicio alternativo urgente (180€) mantiene la calidad prevista del servicio. Aceptar la reducción generaría un ahorro de 200€ pero comprometería seriamente la experiencia del asistente en un momento crítico del evento. El catering es un elemento visible y recordado por los participantes. Una reducción en esta partida transmitiría una imagen de bajo presupuesto y desorganización que afectaría negativamente la percepción global del evento y podría impactar en la asistencia a futuras ediciones. Los 180€ adicionales son una inversión necesaria en la reputación del evento.',
+    impactoCostes: 180,
+    impactoIngresos: 0,
+    impactoCualitativo: 'Mantiene experiencia y reputación del evento',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+  
+  // SUPUESTO 16 - Situación 3: Oportunidad RRSS
+  DATA.decisiones.sup16_sit3 = {
+    titulo: 'Sup.16 – Oportunidad de mejora – Redes sociales (Opción B)',
+    opcion: 'B',
+    responsable: 'Elena Morales - Coordinadora de Comunicación',
+    costeRegistrado: '150',
+    justificacion: 'El refuerzo de comunicación (150€) para captar 1 socio adicional tiene un ROI inmediato negativo (−90€: ingreso 60€ − coste 150€), pero el valor está en el largo plazo. Un socio captado hoy genera cuotas recurrentes durante años, convirtiendo esta inversión en altamente rentable. Además, la actividad en redes sociales amplifica el alcance del evento más allá de los asistentes presentes, mejora el engagement digital y posiciona a APAD en el ecosistema profesional. No actuar significa perder una oportunidad de crecimiento con alta visibilidad orgánica ya generada.',
+    impactoCostes: 150,
+    impactoIngresos: 60,
+    impactoCualitativo: 'Amplifica alcance digital y capta socio con valor recurrente',
+    riesgoEsperado: 0,
+    fecha: new Date().toLocaleString()
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+(async () => {
+  await loadData();
+  cargarDecisionesEjemplo(); // Cargar decisiones si es primera vez
+  await saveData(); // Guardar con las decisiones ejemplo
+  renderDashboard();
+})();
+</script>
+</body>
+</html>
